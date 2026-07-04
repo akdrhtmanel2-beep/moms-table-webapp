@@ -42,29 +42,32 @@ async function getSheets() {
 const today = format(new Date(), 'yyyy-MM-dd')
 
 // 아래 메뉴·고객·주문 mock 데이터는 실제 주문 시트(구글시트 "주문내역" 탭, 2026-07-04 기준 21건)를
-// 테스트용으로 옮겨온 것. 품목별 단가는 시트에 없어 주문 총액을 수량 비례로 배분해 추정함.
+// 테스트용으로 옮겨온 것. 품목별 단가는 실제 밴드 메뉴 공지(7/3 금요일 메뉴안내) 원문 가격을 그대로 사용함.
 const MOCK_MENUS: Menu[] = [
-  { name: '한우알배추된장국', price: 10000 },
-  { name: '더덕구이', price: 10500 },
-  { name: '오징어무조림', price: 9500 },
-  { name: '마파두부', price: 9500 },
-  { name: '무뼈닭발', price: 10000 },
+  { name: '한우알배추된장국', price: 9000 },
+  { name: '마파두부', price: 6000 },
+  { name: '양념갈비살', price: 22000 },
+  { name: '연어데리야끼구이', price: 18000 },
+  { name: '무뼈닭발', price: 15000 },
+  { name: '무뼈닭발&주먹밥', price: 15000 },
+  { name: '오징어무조림', price: 13000 },
   { name: '묵은지닭볶음탕', price: 13000 },
-  { name: '전복솥밥', price: 10500 },
-  { name: '비빔밥재료', price: 12000 },
   { name: '황태강정', price: 10000 },
-  { name: '연어데리야끼구이', price: 11000 },
-  { name: '콩나물', price: 8000 },
-  { name: '열무얼갈이김치', price: 10000 },
-  { name: '오이지무침', price: 8000 },
-  { name: '제육볶음', price: 11500 },
-  { name: '무뼈닭발&주먹밥', price: 8000 },
-  { name: '시금치', price: 7500 },
-  { name: '양념갈비살', price: 14000 },
-  { name: '두부구이', price: 8500 },
-  { name: '우엉조림', price: 7500 },
-  { name: '아몬드멸치볶음', price: 7500 },
+  { name: '전복솥밥', price: 10000 },
+  { name: '전복솥밥(전복 2개 추가, 간장 별도)', price: 16000 },
+  { name: '더덕구이', price: 10000 },
+  { name: '열무얼갈이김치', price: 12000 },
+  { name: '오이지무침', price: 7000 },
+  { name: '비빔밥재료', price: 7000 },
+  { name: '제육볶음', price: 11000 },
+  { name: '두부구이', price: 4000 },
+  { name: '우엉조림', price: 4000 },
+  { name: '아몬드멸치볶음', price: 4000 },
+  { name: '시금치', price: 4000 },
+  { name: '콩나물', price: 3000 },
 ].map((m, i) => ({ id: `m${i + 1}`, date: today, name: m.name, price: m.price, source: 'band', created_at: `${today}T07:00:00` }))
+
+const MENU_PRICE: Record<string, number> = Object.fromEntries(MOCK_MENUS.map(m => [m.name, m.price]))
 
 const MOCK_CUSTOMER_NAMES = [
   'helen', '이미선', '초롱이', '지민사랑', '김마리아', '제은주', '귀요미 아들', '부선희', '헌연맘', '박진영',
@@ -106,20 +109,15 @@ const RAW_ORDERS: RawOrder[] = [
   { delivery_type: '배달', desired_time: '미표기', itemsText: '연어데리야끼구이x1\n우엉조림x1\n아몬드멸치볶음x1\n시금치x1', total: 30000, created: '10:20:00' },
 ]
 
-function parseRawItems(text: string, total: number): OrderItem[] {
+function parseRawItems(text: string): OrderItem[] {
   const lines = text.split('\n').filter(Boolean)
-  const parsed = lines.map(line => {
+  return lines.map(line => {
     const m = line.match(/^(.+?)x(\d+)(.*)$/)
-    return m ? { name: m[1] + (m[3] || ''), qty: Number(m[2]) } : { name: line, qty: 1 }
-  })
-  const totalQty = parsed.reduce((s, p) => s + p.qty, 0)
-  let allocated = 0
-  return parsed.map((p, idx) => {
-    const subtotal = idx === parsed.length - 1
-      ? total - allocated
-      : Math.round((total * p.qty) / totalQty / 10) * 10
-    if (idx < parsed.length - 1) allocated += subtotal
-    return { menu_id: '', menu_name: p.name, price: Math.round(subtotal / p.qty / 10) * 10, quantity: p.qty, subtotal }
+    const name = m ? m[1] + (m[3] || '') : line
+    const qty = m ? Number(m[2]) : 1
+    const price = MENU_PRICE[name]
+    if (price === undefined) throw new Error(`메뉴 단가를 찾을 수 없습니다: ${name}`)
+    return { menu_id: '', menu_name: name, price, quantity: qty, subtotal: price * qty }
   })
 }
 
@@ -131,7 +129,7 @@ const MOCK_ORDERS: Order[] = RAW_ORDERS.map((r, i) => ({
   channel: 'band',
   delivery_type: r.delivery_type,
   desired_time: r.desired_time,
-  items: parseRawItems(r.itemsText, r.total),
+  items: parseRawItems(r.itemsText),
   total_price: r.total,
   memo: r.memo,
   created_at: `${today}T${r.created}`,

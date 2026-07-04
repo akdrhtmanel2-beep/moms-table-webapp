@@ -9,21 +9,21 @@ const cell: React.CSSProperties = { border: '1px solid #333', padding: '4px 7px'
 
 function OrderSlip({ order }: { order: Order }) {
   return (
-    <div className="slip">
+    <div style={{ border: '1px dashed #999', padding: '8px 10px', boxSizing: 'border-box', height: '100%' }}>
       {/* 제목 영역 — 주문자 / 배달방식 / 희망시간 */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, padding: '4px 2px 6px' }}>
-        <span style={{ fontSize: 16, fontWeight: 700 }}>{order.customer_name}</span>
-        <span style={{ fontSize: 12, color: '#444' }}>{order.delivery_type ?? '미표기'}</span>
-        <span style={{ fontSize: 12, color: '#444' }}>{order.desired_time || ''}</span>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '2px 1px 5px', flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{order.customer_name}</span>
+        <span style={{ fontSize: 11, color: '#444' }}>{order.delivery_type ?? '미표기'}</span>
+        <span style={{ fontSize: 11, color: '#444' }}>{order.desired_time || ''}</span>
       </div>
 
       {/* 메뉴/수량/금액/확인란 표 */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, tableLayout: 'fixed' }}>
         <colgroup>
           <col />
-          <col style={{ width: '15%' }} />
-          <col style={{ width: '22%' }} />
-          <col style={{ width: '18%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '24%' }} />
+          <col style={{ width: '20%' }} />
         </colgroup>
         <thead>
           <tr>
@@ -55,20 +55,13 @@ function OrderSlip({ order }: { order: Order }) {
 
 function OrderSlips({ orders }: { orders: Order[] }) {
   return (
-    <>
-      {orders.map((o, idx) => (
-        <div key={o.id}>
+    <div className="slip-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      {orders.map(o => (
+        <div key={o.id} className="slip">
           <OrderSlip order={o} />
-          {idx < orders.length - 1 && (
-            <div style={{ borderTop: '1px dashed #aaa', position: 'relative', margin: '6px 0 14px' }}>
-              <span style={{ position: 'absolute', top: -7, left: '50%', transform: 'translateX(-50%)', background: '#fff', padding: '0 6px', fontSize: 8, color: '#aaa', fontFamily: 'monospace' }}>
-                ✂ 절취선
-              </span>
-            </div>
-          )}
         </div>
       ))}
-    </>
+    </div>
   )
 }
 

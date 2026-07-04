@@ -111,39 +111,39 @@ export default function HomeClient({ orders, totalOrders, totalRevenue, today }:
         </button>
       </div>
 
-      {/* 메뉴별 주문건수 — 13시 이전 준비 / 그 외 */}
-      {urgentMenu.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--rausch)', letterSpacing: '0.06em', fontWeight: 700 }}>⏰ 13시 이전 준비</div>
-            <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#bbb' }}>수량 · 매출</div>
+      {/* 메뉴별 주문현황 — 13시 이전 준비 / 13시 이후 좌우 2단 */}
+      {(urgentMenu.length > 0 || normalMenu.length > 0) && (
+        <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+          <div style={{ flex: 1, minWidth: 0, border: '1.5px solid #ffd9df', borderRadius: 10, padding: '10px 10px 4px', background: '#fff8f9' }}>
+            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--rausch)', letterSpacing: '0.04em', fontWeight: 700, marginBottom: 6 }}>
+              ⏰ 13시 이전
+            </div>
+            {urgentMenu.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'var(--soft)', padding: '4px 0 10px' }}>없음</div>
+            ) : (
+              urgentMenu.map((m, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '6px 0', borderBottom: i < urgentMenu.length - 1 ? '1px solid #ffe6ea' : 'none', fontSize: 13 }}>
+                  <span style={{ color: 'var(--body)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.menu_name}</span>
+                  <span style={{ color: 'var(--ink)', fontWeight: 700, flexShrink: 0 }}>{m.quantity}개</span>
+                </div>
+              ))
+            )}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {urgentMenu.map((m, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: i < urgentMenu.length - 1 ? '1px solid #f0f0f0' : 'none', fontSize: 14 }}>
-                <span style={{ flex: 1, color: 'var(--body)' }}>{m.menu_name}</span>
-                <span style={{ color: 'var(--ink)', fontWeight: 700, marginRight: 14 }}>{m.quantity}개</span>
-                <span style={{ color: 'var(--muted)', width: 72, textAlign: 'right' }}>{m.revenue.toLocaleString()}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {normalMenu.length > 0 && (
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', letterSpacing: '0.06em' }}>13시 이후 · 메뉴별 주문건수</div>
-            <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#bbb' }}>수량 · 매출</div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {normalMenu.map((m, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: i < normalMenu.length - 1 ? '1px solid #f0f0f0' : 'none', fontSize: 14 }}>
-                <span style={{ flex: 1, color: 'var(--body)' }}>{m.menu_name}</span>
-                <span style={{ color: 'var(--ink)', fontWeight: 700, marginRight: 14 }}>{m.quantity}개</span>
-                <span style={{ color: 'var(--muted)', width: 72, textAlign: 'right' }}>{m.revenue.toLocaleString()}</span>
-              </div>
-            ))}
+          <div style={{ flex: 1, minWidth: 0, border: '1.5px solid var(--line)', borderRadius: 10, padding: '10px 10px 4px' }}>
+            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', letterSpacing: '0.04em', marginBottom: 6 }}>
+              13시 이후
+            </div>
+            {normalMenu.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'var(--soft)', padding: '4px 0 10px' }}>없음</div>
+            ) : (
+              normalMenu.map((m, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '6px 0', borderBottom: i < normalMenu.length - 1 ? '1px solid #f0f0f0' : 'none', fontSize: 13 }}>
+                  <span style={{ color: 'var(--body)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.menu_name}</span>
+                  <span style={{ color: 'var(--ink)', fontWeight: 700, flexShrink: 0 }}>{m.quantity}개</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
