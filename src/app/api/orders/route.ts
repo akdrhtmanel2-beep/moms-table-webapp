@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { customer_name, channel, items, memo, date } = body
+    const { customer_name, channel, delivery_type, desired_time, items, memo, date } = body
 
     const customer = await upsertCustomer({ name: customer_name })
     const total_price = items.reduce((s: number, i: { subtotal: number }) => s + i.subtotal, 0)
@@ -25,6 +25,8 @@ export async function POST(request: NextRequest) {
       customer_id: customer.id,
       customer_name,
       channel,
+      delivery_type,
+      desired_time,
       items,
       total_price,
       memo,

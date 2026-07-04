@@ -1,4 +1,5 @@
 export type Channel = 'band' | 'phone' | 'walk_in'
+export type DeliveryType = '배달' | '픽업' | '미표기'
 
 export interface Menu {
   id: string
@@ -31,6 +32,8 @@ export interface Order {
   customer_id: string
   customer_name: string
   channel: Channel
+  delivery_type?: DeliveryType
+  desired_time?: string
   items: OrderItem[]
   total_price: number
   memo?: string

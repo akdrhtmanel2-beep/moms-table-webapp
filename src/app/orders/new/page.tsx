@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import type { Menu, Channel, OrderItem } from '@/types'
+import type { Menu, Channel, DeliveryType, OrderItem } from '@/types'
 import { format } from 'date-fns'
 
 interface ItemRow {
@@ -19,6 +19,8 @@ export default function NewOrderPage() {
   const [menus, setMenus] = useState<Menu[]>([])
   const [customerName, setCustomerName] = useState('')
   const [channel, setChannel] = useState<Channel>('phone')
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>('미표기')
+  const [desiredTime, setDesiredTime] = useState('')
   const [items, setItems] = useState<ItemRow[]>([{ menu_id: '', menu_name: '', price: 0, quantity: 1 }])
   const [memo, setMemo] = useState('')
   const [saving, setSaving] = useState(false)
@@ -69,7 +71,11 @@ export default function NewOrderPage() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer_name: customerName.trim(), channel, items: orderItems, memo: memo.trim() || undefined }),
+        body: JSON.stringify({
+          customer_name: customerName.trim(), channel,
+          delivery_type: deliveryType, desired_time: desiredTime.trim() || undefined,
+          items: orderItems, memo: memo.trim() || undefined,
+        }),
       })
       if (!res.ok) throw new Error((await res.json()).error)
       toast.success('주문이 저장되었습니다')
@@ -111,6 +117,29 @@ export default function NewOrderPage() {
           </button>
         ))}
       </div>
+
+      {/* 배달/픽업 */}
+      <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', marginBottom: 6 }}>배달/픽업</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        {(['배달', '픽업', '미표기'] as DeliveryType[]).map(dt => (
+          <button
+            key={dt}
+            onClick={() => setDeliveryType(dt)}
+            style={{ flex: 1, height: 42, borderRadius: 8, border: `1.5px solid ${deliveryType === dt ? '#555' : 'var(--line)'}`, fontWeight: deliveryType === dt ? 600 : 400, color: deliveryType === dt ? 'var(--ink)' : 'var(--muted)', background: 'white', cursor: 'pointer', fontSize: 13 }}
+          >
+            {dt}
+          </button>
+        ))}
+      </div>
+
+      {/* 희망시간 */}
+      <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', marginBottom: 6 }}>희망시간 (선택)</div>
+      <input
+        value={desiredTime}
+        onChange={e => setDesiredTime(e.target.value)}
+        placeholder="예: 5시, 가장 빠른 시간"
+        style={{ width: '100%', height: 48, border: '1.5px solid var(--line)', borderRadius: 8, padding: '0 14px', fontSize: 14, color: 'var(--ink)', outline: 'none', marginBottom: 16, fontFamily: 'Pretendard, sans-serif' }}
+      />
 
       {/* 메뉴 선택 */}
       <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', marginBottom: 6 }}>메뉴 선택 + 수량 *</div>

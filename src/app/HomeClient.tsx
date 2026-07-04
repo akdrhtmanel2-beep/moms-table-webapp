@@ -9,18 +9,46 @@ import { format } from 'date-fns'
 
 interface Props {
   orders: Order[]
-  byMenu: SalesByMenu[]
   totalOrders: number
   totalRevenue: number
   today: string
 }
 
-export default function HomeClient({ orders, byMenu, totalOrders, totalRevenue, today }: Props) {
+// 희망시간 텍스트에서 13시 이전 준비가 필요한 주문인지 판별.
+// 숫자만 있으면 배달 업종 특성상 오후로 간주(1~11시 → +12), "이른/빠른/첫"이 있으면 우선 준비, "미표기"는 13시 이후로 취급.
+function isBeforeNoon1(desiredTime?: string): boolean {
+  const t = (desiredTime || '').trim()
+  if (!t || t === '미표기') return false
+  if (/이른|빠른|첫/.test(t)) return true
+  const m = t.match(/(\d{1,2})/)
+  if (!m) return false
+  let hour = Number(m[1])
+  if (hour >= 1 && hour <= 11) hour += 12
+  return hour < 13
+}
+
+function aggregateMenu(orders: Order[]): SalesByMenu[] {
+  const map: Record<string, { quantity: number; revenue: number }> = {}
+  for (const o of orders) {
+    for (const it of o.items) {
+      if (!map[it.menu_name]) map[it.menu_name] = { quantity: 0, revenue: 0 }
+      map[it.menu_name].quantity += it.quantity
+      map[it.menu_name].revenue += it.subtotal
+    }
+  }
+  return Object.entries(map)
+    .map(([menu_name, v]) => ({ menu_name, ...v }))
+    .sort((a, b) => b.quantity - a.quantity)
+}
+
+export default function HomeClient({ orders, totalOrders, totalRevenue, today }: Props) {
   const router = useRouter()
   const [syncing, setSyncing] = useState(false)
   const [lastSynced, setLastSynced] = useState<string | null>(null)
 
   const dateLabel = format(new Date(today + 'T00:00:00'), 'M월 d일')
+  const urgentMenu = aggregateMenu(orders.filter(o => isBeforeNoon1(o.desired_time)))
+  const normalMenu = aggregateMenu(orders.filter(o => !isBeforeNoon1(o.desired_time)))
 
   async function handleSync() {
     setSyncing(true)
@@ -83,18 +111,36 @@ export default function HomeClient({ orders, byMenu, totalOrders, totalRevenue, 
         </button>
       </div>
 
-      {/* 메뉴별 주문건수 */}
-      {byMenu.length > 0 && (
-        <div style={{ marginBottom: 20 }}>
+      {/* 메뉴별 주문건수 — 13시 이전 준비 / 그 외 */}
+      {urgentMenu.length > 0 && (
+        <div style={{ marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', letterSpacing: '0.06em' }}>메뉴별 주문건수 (오늘)</div>
-            <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#bbb' }}>건수 · 매출</div>
+            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--rausch)', letterSpacing: '0.06em', fontWeight: 700 }}>⏰ 13시 이전 준비</div>
+            <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#bbb' }}>수량 · 매출</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {byMenu.map((m, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: i < byMenu.length - 1 ? '1px solid #f0f0f0' : 'none', fontSize: 14 }}>
+            {urgentMenu.map((m, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: i < urgentMenu.length - 1 ? '1px solid #f0f0f0' : 'none', fontSize: 14 }}>
                 <span style={{ flex: 1, color: 'var(--body)' }}>{m.menu_name}</span>
-                <span style={{ color: 'var(--ink)', fontWeight: 700, marginRight: 14 }}>{m.quantity}건</span>
+                <span style={{ color: 'var(--ink)', fontWeight: 700, marginRight: 14 }}>{m.quantity}개</span>
+                <span style={{ color: 'var(--muted)', width: 72, textAlign: 'right' }}>{m.revenue.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {normalMenu.length > 0 && (
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+            <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', letterSpacing: '0.06em' }}>13시 이후 · 메뉴별 주문건수</div>
+            <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#bbb' }}>수량 · 매출</div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {normalMenu.map((m, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: i < normalMenu.length - 1 ? '1px solid #f0f0f0' : 'none', fontSize: 14 }}>
+                <span style={{ flex: 1, color: 'var(--body)' }}>{m.menu_name}</span>
+                <span style={{ color: 'var(--ink)', fontWeight: 700, marginRight: 14 }}>{m.quantity}개</span>
                 <span style={{ color: 'var(--muted)', width: 72, textAlign: 'right' }}>{m.revenue.toLocaleString()}</span>
               </div>
             ))}

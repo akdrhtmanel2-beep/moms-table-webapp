@@ -41,41 +41,101 @@ async function getSheets() {
 // ─── Mock 데이터 ──────────────────────────────────────────
 const today = format(new Date(), 'yyyy-MM-dd')
 
+// 아래 메뉴·고객·주문 mock 데이터는 실제 주문 시트(구글시트 "주문내역" 탭, 2026-07-04 기준 21건)를
+// 테스트용으로 옮겨온 것. 품목별 단가는 시트에 없어 주문 총액을 수량 비례로 배분해 추정함.
 const MOCK_MENUS: Menu[] = [
-  { id: '1', date: today, name: '된장찌개 도시락', price: 8000, source: 'band', created_at: `${today}T07:00:00` },
-  { id: '2', date: today, name: '김치찌개 도시락', price: 8000, source: 'band', created_at: `${today}T07:00:00` },
-  { id: '3', date: today, name: '제육볶음 도시락', price: 9000, source: 'band', created_at: `${today}T07:00:00` },
+  { name: '한우알배추된장국', price: 10000 },
+  { name: '더덕구이', price: 10500 },
+  { name: '오징어무조림', price: 9500 },
+  { name: '마파두부', price: 9500 },
+  { name: '무뼈닭발', price: 10000 },
+  { name: '묵은지닭볶음탕', price: 13000 },
+  { name: '전복솥밥', price: 10500 },
+  { name: '비빔밥재료', price: 12000 },
+  { name: '황태강정', price: 10000 },
+  { name: '연어데리야끼구이', price: 11000 },
+  { name: '콩나물', price: 8000 },
+  { name: '열무얼갈이김치', price: 10000 },
+  { name: '오이지무침', price: 8000 },
+  { name: '제육볶음', price: 11500 },
+  { name: '무뼈닭발&주먹밥', price: 8000 },
+  { name: '시금치', price: 7500 },
+  { name: '양념갈비살', price: 14000 },
+  { name: '두부구이', price: 8500 },
+  { name: '우엉조림', price: 7500 },
+  { name: '아몬드멸치볶음', price: 7500 },
+].map((m, i) => ({ id: `m${i + 1}`, date: today, name: m.name, price: m.price, source: 'band', created_at: `${today}T07:00:00` }))
+
+const MOCK_CUSTOMER_NAMES = [
+  'helen', '이미선', '초롱이', '지민사랑', '김마리아', '제은주', '귀요미 아들', '부선희', '헌연맘', '박진영',
+  '킹쇼', '가든파이브', '김승연', 'PHJ', '엘리', '홍경화', '이형지', '지인', '봄이네', '라온별', '레위시아',
 ]
 
-const MOCK_CUSTOMERS: Customer[] = [
-  { id: 'c1', name: '김철수', phone: '010-1234-5678', address: '송파구 올림픽로 100' },
-  { id: 'c2', name: '이영희', phone: '010-9876-5432' },
-  { id: 'c3', name: '박민준', address: '송파구 백제고분로 200' },
+const MOCK_CUSTOMERS: Customer[] = MOCK_CUSTOMER_NAMES.map((name, i) => ({ id: `c${i + 1}`, name }))
+
+interface RawOrder {
+  delivery_type: Order['delivery_type']
+  desired_time: string
+  itemsText: string
+  total: number
+  memo?: string
+  created: string
+}
+
+const RAW_ORDERS: RawOrder[] = [
+  { delivery_type: '미표기', desired_time: '6시 이후', itemsText: '한우알배추된장국x2\n더덕구이x1\n오징어무조림x1', total: 41000, memo: '매진품목(한우알배추된장국) 주문 - 확인필요', created: '07:00:00' },
+  { delivery_type: '배달', desired_time: '5:30', itemsText: '마파두부x1\n무뼈닭발x1\n묵은지닭볶음탕x1\n전복솥밥x1\n더덕구이x1\n비빔밥재료x1', total: 61000, memo: '매진품목(묵은지닭볶음탕) 주문 - 확인필요', created: '07:07:00' },
+  { delivery_type: '배달', desired_time: '가장 이른 시간', itemsText: '전복솥밥x2(전복 2개 추가, 간장 별도)', total: 32000, memo: '가격 문의: 16000x2=32000 맞는지 확인요청 / 계란장조림 증정 거절함', created: '07:14:00' },
+  { delivery_type: '배달', desired_time: '5시', itemsText: '전복솥밥x1\n황태강정x1\n더덕구이x1', total: 30000, created: '07:21:00' },
+  { delivery_type: '배달', desired_time: '가장 늦은 시간', itemsText: '한우알배추된장국x2\n연어데리야끼구이x1', total: 36000, memo: '매진품목(한우알배추된장국) 주문 - 확인필요 / 아이스팩 요청', created: '07:28:00' },
+  { delivery_type: '배달', desired_time: '5시', itemsText: '전복솥밥x2\n황태강정x1\n마파두부x1\n콩나물x2', total: 42000, created: '07:35:00' },
+  { delivery_type: '미표기', desired_time: '가장 빠른 시간', itemsText: '열무얼갈이김치x1\n콩나물x1\n더덕구이x1\n오이지무침x1', total: 32000, created: '08:42:00' },
+  { delivery_type: '배달', desired_time: '제일 늦은 시간', itemsText: '전복솥밥x3\n제육볶음x1', total: 41000, created: '08:49:00' },
+  { delivery_type: '배달', desired_time: '5시까지', itemsText: '한우알배추된장국x1\n무뼈닭발&주먹밥x1\n콩나물x1\n시금치x1', total: 31000, memo: '매진품목(한우알배추된장국) 주문 - 확인필요', created: '08:56:00' },
+  { delivery_type: '배달', desired_time: '빠른 시간', itemsText: '연어데리야끼구이x2\n전복솥밥x2\n더덕구이x1', total: 66000, created: '08:03:00' },
+  { delivery_type: '배달', desired_time: '5시', itemsText: '양념갈비살x1\n더덕구이x1\n제육볶음x1\n비빔밥재료x1', total: 50000, created: '08:10:00' },
+  { delivery_type: '배달', desired_time: '첫타임', itemsText: '마파두부x1\n오징어무조림x1\n전복솥밥x2\n더덕구이x1\n열무얼갈이김치x1', total: 61000, created: '08:17:00' },
+  { delivery_type: '배달', desired_time: '6시쯤', itemsText: '한우알배추된장국x1\n마파두부x1\n양념갈비살x1\n전복솥밥x2\n열무얼갈이김치x1', total: 69000, memo: '매진품목(한우알배추된장국) 주문 - 확인필요', created: '09:24:00' },
+  { delivery_type: '배달', desired_time: '4시쯤', itemsText: '한우알배추된장국x1\n오징어무조림x1\n두부구이x1', total: 26000, memo: '매진품목(한우알배추된장국) 주문 - 확인필요', created: '09:31:00' },
+  { delivery_type: '배달', desired_time: '6시까지', itemsText: '마파두부x1\n연어데리야끼구이x1\n콩나물x1', total: 27000, created: '09:38:00' },
+  { delivery_type: '배달', desired_time: '4시반', itemsText: '양념갈비살x1\n묵은지닭볶음탕x1', total: 35000, memo: '매진품목(묵은지닭볶음탕) 주문 - 확인필요', created: '09:45:00' },
+  { delivery_type: '배달', desired_time: '5시 전', itemsText: '한우알배추된장국x1\n묵은지닭볶음탕x1\n전복솥밥x1', total: 32000, memo: '매진품목 2건(한우알배추된장국, 묵은지닭볶음탕) 주문 - 확인필요', created: '09:52:00' },
+  { delivery_type: '배달', desired_time: '가능한 시간', itemsText: '양념갈비살x1\n비빔밥재료x1', total: 29000, memo: '동일주문 재확인 요청함 - 답변필요', created: '09:59:00' },
+  { delivery_type: '픽업', desired_time: '6:30', itemsText: '연어데리야끼구이x1\n황태강정x1\n전복솥밥x1', total: 38000, created: '10:06:00' },
+  { delivery_type: '배달', desired_time: '6시경', itemsText: '열무얼갈이김치x2\n비빔밥재료x1', total: 31000, created: '10:13:00' },
+  { delivery_type: '배달', desired_time: '미표기', itemsText: '연어데리야끼구이x1\n우엉조림x1\n아몬드멸치볶음x1\n시금치x1', total: 30000, created: '10:20:00' },
 ]
 
-const MOCK_ORDERS: Order[] = [
-  {
-    id: 'o1', date: today, customer_id: 'c1', customer_name: '김철수',
-    channel: 'band',
-    items: [
-      { menu_id: '1', menu_name: '된장찌개 도시락', price: 8000, quantity: 2, subtotal: 16000 },
-      { menu_id: '3', menu_name: '제육볶음 도시락', price: 9000, quantity: 1, subtotal: 9000 },
-    ],
-    total_price: 25000, created_at: `${today}T07:05:00`,
-  },
-  {
-    id: 'o2', date: today, customer_id: 'c2', customer_name: '이영희',
-    channel: 'band',
-    items: [{ menu_id: '2', menu_name: '김치찌개 도시락', price: 8000, quantity: 3, subtotal: 24000 }],
-    total_price: 24000, created_at: `${today}T07:08:00`,
-  },
-  {
-    id: 'o3', date: today, customer_id: 'c3', customer_name: '박민준',
-    channel: 'phone',
-    items: [{ menu_id: '1', menu_name: '된장찌개 도시락', price: 8000, quantity: 1, subtotal: 8000 }],
-    total_price: 8000, memo: '문 앞에 놓아주세요', created_at: `${today}T08:30:00`,
-  },
-]
+function parseRawItems(text: string, total: number): OrderItem[] {
+  const lines = text.split('\n').filter(Boolean)
+  const parsed = lines.map(line => {
+    const m = line.match(/^(.+?)x(\d+)(.*)$/)
+    return m ? { name: m[1] + (m[3] || ''), qty: Number(m[2]) } : { name: line, qty: 1 }
+  })
+  const totalQty = parsed.reduce((s, p) => s + p.qty, 0)
+  let allocated = 0
+  return parsed.map((p, idx) => {
+    const subtotal = idx === parsed.length - 1
+      ? total - allocated
+      : Math.round((total * p.qty) / totalQty / 10) * 10
+    if (idx < parsed.length - 1) allocated += subtotal
+    return { menu_id: '', menu_name: p.name, price: Math.round(subtotal / p.qty / 10) * 10, quantity: p.qty, subtotal }
+  })
+}
+
+const MOCK_ORDERS: Order[] = RAW_ORDERS.map((r, i) => ({
+  id: `o${i + 1}`,
+  date: today,
+  customer_id: `c${i + 1}`,
+  customer_name: MOCK_CUSTOMER_NAMES[i],
+  channel: 'band',
+  delivery_type: r.delivery_type,
+  desired_time: r.desired_time,
+  items: parseRawItems(r.itemsText, r.total),
+  total_price: r.total,
+  memo: r.memo,
+  created_at: `${today}T${r.created}`,
+}))
 
 // ─── 메뉴 ──────────────────────────────────────────────────
 export async function getMenusByDate(date: string): Promise<Menu[]> {
@@ -154,7 +214,7 @@ export async function getOrdersByDate(date: string): Promise<Order[]> {
   const sheets = await getSheets()
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
-    range: `${SHEET.ORDER}!A2:J`,
+    range: `${SHEET.ORDER}!A2:K`,
   })
   const rows = res.data.values ?? []
   return rows
@@ -162,10 +222,12 @@ export async function getOrdersByDate(date: string): Promise<Order[]> {
     .map(r => ({
       id: r[0], date: r[1], customer_id: r[2], customer_name: r[3],
       channel: r[4] as Order['channel'],
-      items: JSON.parse(r[5] || '[]') as OrderItem[],
-      total_price: Number(r[6]),
-      memo: r[7] || undefined,
-      created_at: r[8],
+      delivery_type: (r[5] || undefined) as Order['delivery_type'],
+      desired_time: r[6] || undefined,
+      items: JSON.parse(r[7] || '[]') as OrderItem[],
+      total_price: Number(r[8]),
+      memo: r[9] || undefined,
+      created_at: r[10],
     }))
 }
 
@@ -187,7 +249,8 @@ export async function createOrder(order: Omit<Order, 'id' | 'created_at'>): Prom
     requestBody: {
       values: [[
         id, order.date, order.customer_id, order.customer_name,
-        order.channel, JSON.stringify(order.items),
+        order.channel, order.delivery_type ?? '미표기', order.desired_time ?? '',
+        JSON.stringify(order.items),
         order.total_price, order.memo ?? '', created_at,
       ]],
     },

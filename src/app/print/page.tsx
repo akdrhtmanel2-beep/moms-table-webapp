@@ -5,10 +5,76 @@ import { useRouter } from 'next/navigation'
 import type { Order } from '@/types'
 import { format } from 'date-fns'
 
+const cell: React.CSSProperties = { border: '1px solid #333', padding: '4px 7px' }
+
+function OrderSlip({ order }: { order: Order }) {
+  return (
+    <div className="slip">
+      {/* 제목 영역 — 주문자 / 배달방식 / 희망시간 */}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, padding: '4px 2px 6px' }}>
+        <span style={{ fontSize: 16, fontWeight: 700 }}>{order.customer_name}</span>
+        <span style={{ fontSize: 12, color: '#444' }}>{order.delivery_type ?? '미표기'}</span>
+        <span style={{ fontSize: 12, color: '#444' }}>{order.desired_time || ''}</span>
+      </div>
+
+      {/* 메뉴/수량/금액/확인란 표 */}
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
+        <colgroup>
+          <col />
+          <col style={{ width: '15%' }} />
+          <col style={{ width: '22%' }} />
+          <col style={{ width: '18%' }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th style={{ ...cell, background: '#eee' }}>메뉴</th>
+            <th style={{ ...cell, background: '#eee' }}>수량</th>
+            <th style={{ ...cell, background: '#eee' }}>금액</th>
+            <th style={{ ...cell, background: '#eee' }}>확인란</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.items.map((it, idx) => (
+            <tr key={idx}>
+              <td style={cell}>{it.menu_name}</td>
+              <td style={{ ...cell, textAlign: 'center' }}>{it.quantity}</td>
+              <td style={{ ...cell, textAlign: 'right' }}>{it.subtotal.toLocaleString()}</td>
+              <td style={cell}></td>
+            </tr>
+          ))}
+          <tr>
+            <td colSpan={2} style={{ ...cell, fontWeight: 700, textAlign: 'right' }}>합계</td>
+            <td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{order.total_price.toLocaleString()}</td>
+            <td style={cell}></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function OrderSlips({ orders }: { orders: Order[] }) {
+  return (
+    <>
+      {orders.map((o, idx) => (
+        <div key={o.id}>
+          <OrderSlip order={o} />
+          {idx < orders.length - 1 && (
+            <div style={{ borderTop: '1px dashed #aaa', position: 'relative', margin: '6px 0 14px' }}>
+              <span style={{ position: 'absolute', top: -7, left: '50%', transform: 'translateX(-50%)', background: '#fff', padding: '0 6px', fontSize: 8, color: '#aaa', fontFamily: 'monospace' }}>
+                ✂ 절취선
+              </span>
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+
 export default function PrintPage() {
   const router = useRouter()
   const today = format(new Date(), 'yyyy-MM-dd')
-  const dateLabel = format(new Date(today + 'T00:00:00'), 'M/d')
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -31,7 +97,7 @@ export default function PrintPage() {
             position: static !important;
             width: 210mm !important;
             max-width: none !important;
-            padding: 8mm !important;
+            padding: 10mm !important;
             margin: 0 !important;
           }
           .slip { page-break-inside: avoid; }
@@ -65,69 +131,19 @@ export default function PrintPage() {
           </div>
         ) : (
           <>
-            {/* 화면용 A4 프리뷰 */}
+            {/* 화면용 프리뷰 */}
             <div className="no-print" style={{ background: 'var(--fill2)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
               <div style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--soft)', marginBottom: 8 }}>
                 A4 미리보기 · 슬립 {orders.length}개
               </div>
-              <div style={{ background: '#fff', border: '1px solid var(--line)', padding: 12, maxHeight: 420, overflow: 'hidden' }}>
-                {orders.map((o, idx) => (
-                  <div key={o.id}>
-                    <div style={{ paddingBottom: 8 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>{o.customer_name}</div>
-                        <div style={{ fontSize: 9, color: 'var(--soft)' }}>{dateLabel}</div>
-                      </div>
-                      <div style={{ fontSize: 9, color: 'var(--body)', marginTop: 3, lineHeight: 1.6 }}>
-                        {o.items.map((i, ii) => (
-                          <span key={ii}>{i.menu_name} ×{i.quantity} · {i.subtotal.toLocaleString()}{ii < o.items.length - 1 ? <br /> : ''}</span>
-                        ))}
-                        {o.memo && <><br /><span style={{ color: 'var(--soft)' }}>메모: {o.memo}</span></>}
-                      </div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink)', textAlign: 'right', marginTop: 2 }}>
-                        합계 {o.total_price.toLocaleString()}원
-                      </div>
-                    </div>
-                    {idx < orders.length - 1 && (
-                      <div style={{ borderTop: '1px dashed #aaa', position: 'relative', margin: '2px 0 10px' }}>
-                        <span style={{ position: 'absolute', top: -7, left: '50%', transform: 'translateX(-50%)', background: '#fff', padding: '0 6px', fontSize: 8, color: '#aaa', fontFamily: 'monospace' }}>
-                          ✂ 절취선
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                ))}
+              <div style={{ background: '#fff', border: '1px solid var(--line)', padding: 12, maxHeight: 480, overflow: 'hidden' }}>
+                <OrderSlips orders={orders} />
               </div>
             </div>
 
             {/* 실제 인쇄 영역 (화면에선 숨김, @media print에서 표시) */}
             <div className="print-area" style={{ display: 'none', position: 'absolute', top: 0, left: 0 }}>
-              {orders.map((o, idx) => (
-                <div key={o.id} className="slip">
-                  <div style={{ padding: '8px 0' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                      <div style={{ fontSize: 16, fontWeight: 700 }}>{o.customer_name}</div>
-                      <div style={{ fontSize: 10, color: '#666' }}>{dateLabel}</div>
-                    </div>
-                    <div style={{ fontSize: 11, color: '#444', marginTop: 4, lineHeight: 1.7 }}>
-                      {o.items.map((i, ii) => (
-                        <div key={ii}>{i.menu_name} ×{i.quantity} — {i.subtotal.toLocaleString()}원</div>
-                      ))}
-                      {o.memo && <div style={{ color: '#888', marginTop: 2 }}>메모: {o.memo}</div>}
-                    </div>
-                    <div style={{ fontSize: 12, fontWeight: 700, textAlign: 'right', marginTop: 4 }}>
-                      합계 {o.total_price.toLocaleString()}원
-                    </div>
-                  </div>
-                  {idx < orders.length - 1 && (
-                    <div style={{ borderTop: '1px dashed #aaa', position: 'relative', margin: '4px 0 8px' }}>
-                      <span style={{ position: 'absolute', top: -7, left: '50%', transform: 'translateX(-50%)', background: 'white', padding: '0 6px', fontSize: 8, color: '#aaa', fontFamily: 'monospace' }}>
-                        ✂ 절취선
-                      </span>
-                    </div>
-                  )}
-                </div>
-              ))}
+              <OrderSlips orders={orders} />
             </div>
           </>
         )}
