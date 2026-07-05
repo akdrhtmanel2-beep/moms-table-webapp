@@ -1,9 +1,8 @@
-import { getOrdersByDate } from '@/lib/sheets'
-import { format } from 'date-fns'
+import { getOrdersByDate, getEffectiveDate } from '@/lib/sheets'
 import HomeClient from './HomeClient'
 
 export default async function HomePage() {
-  const today = format(new Date(), 'yyyy-MM-dd')
+  const today = await getEffectiveDate()
   const orders = await getOrdersByDate(today)
   const totalRevenue = orders.reduce((s, o) => s + o.total_price, 0)
 

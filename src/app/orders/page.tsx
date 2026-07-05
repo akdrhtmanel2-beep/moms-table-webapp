@@ -10,7 +10,7 @@ import { format } from 'date-fns'
 
 export default function OrdersPage() {
   const router = useRouter()
-  const today = format(new Date(), 'yyyy-MM-dd')
+  const [today, setToday] = useState<string | null>(null)
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState(false)
@@ -18,6 +18,11 @@ export default function OrdersPage() {
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
+    fetch('/api/today').then(r => r.json()).then(d => setToday(d.date))
+  }, [])
+
+  useEffect(() => {
+    if (!today) return
     fetch(`/api/orders?date=${today}`)
       .then(r => r.json())
       .then(setOrders)
@@ -49,10 +54,10 @@ export default function OrdersPage() {
     <div style={{ padding: '0 18px 24px' }}>
       {/* 헤더 */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0 12px' }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)' }}>주문 관리</div>
+        <div style={{ fontSize: 23, fontWeight: 700, color: 'var(--ink)' }}>주문 관리</div>
         <button
           onClick={() => router.push('/orders/new')}
-          style={{ fontSize: 12, color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 999, padding: '5px 14px', fontWeight: 600, background: 'white', cursor: 'pointer' }}
+          style={{ fontSize: 15, color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 999, padding: '5px 14px', fontWeight: 600, background: 'white', cursor: 'pointer' }}
         >
           + 주문 추가
         </button>
@@ -60,8 +65,8 @@ export default function OrdersPage() {
 
       {/* 합계 바 */}
       <div style={{ margin: '0 0 14px', padding: '12px 16px', background: 'var(--fill2)', borderRadius: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ fontSize: 12, color: 'var(--muted)' }}>전체 합계 · {orders.length}건</div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)' }}>{total.toLocaleString()}원</div>
+        <div style={{ fontSize: 15, color: 'var(--text-muted)' }}>전체 합계 · {orders.length}건</div>
+        <div style={{ fontSize: 23, fontWeight: 700, color: 'var(--ink)' }}>{total.toLocaleString()}원</div>
       </div>
 
       {/* 주문 목록 */}
@@ -69,10 +74,10 @@ export default function OrdersPage() {
         <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--soft)' }}>불러오는 중…</div>
       ) : orders.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px 0' }}>
-          <div style={{ fontSize: 14, color: 'var(--soft)', marginBottom: 12 }}>오늘 주문이 없습니다</div>
+          <div style={{ fontSize: 18, color: 'var(--soft)', marginBottom: 12 }}>오늘 주문이 없습니다</div>
           <button
             onClick={() => router.push('/orders/new')}
-            style={{ fontSize: 13, color: 'var(--rausch)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{ fontSize: 16, color: 'var(--rausch)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
           >
             주문 추가하기
           </button>
@@ -86,27 +91,27 @@ export default function OrdersPage() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                 <ChannelBadge channel={o.channel} />
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{o.customer_name}</span>
-                <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--soft)' }}>
+                <span style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink)' }}>{o.customer_name}</span>
+                <span style={{ marginLeft: 'auto', fontSize: 14, color: 'var(--soft)' }}>
                   {o.created_at ? format(new Date(o.created_at), 'HH:mm') : ''}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: 'var(--body)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: 8 }}>
+                <span style={{ fontSize: 16, color: 'var(--body)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: 8 }}>
                   {o.items.map(i => `${i.menu_name} ×${i.quantity}`).join(' · ')}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{o.total_price.toLocaleString()}</span>
+                  <span style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink)' }}>{o.total_price.toLocaleString()}</span>
                   <button
                     onClick={() => setDeleteTarget(o)}
-                    style={{ fontSize: 11, color: 'var(--soft)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
+                    style={{ fontSize: 14, color: 'var(--soft)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
                   >
                     삭제
                   </button>
                 </div>
               </div>
               {o.memo && (
-                <div style={{ fontSize: 11, color: 'var(--soft)', marginTop: 6 }}>📝 {o.memo}</div>
+                <div style={{ fontSize: 14, color: 'var(--soft)', marginTop: 6 }}>📝 {o.memo}</div>
               )}
             </div>
           ))}
@@ -115,7 +120,7 @@ export default function OrdersPage() {
             <div style={{ textAlign: 'center', marginTop: 4 }}>
               <button
                 onClick={() => setExpanded(true)}
-                style={{ fontSize: 13, color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                style={{ fontSize: 16, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
               >
                 + {hidden}건 더 보기
               </button>
@@ -128,7 +133,7 @@ export default function OrdersPage() {
       {orders.length > 0 && (
         <button
           onClick={() => router.push('/print')}
-          style={{ width: '100%', marginTop: 16, height: 44, borderRadius: 8, background: '#555', color: '#fff', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}
+          style={{ width: '100%', marginTop: 16, height: 44, borderRadius: 8, background: 'var(--maroon)', color: '#fff', fontSize: 16, fontWeight: 600, border: 'none', cursor: 'pointer' }}
         >
           주문서 인쇄
         </button>
@@ -140,22 +145,22 @@ export default function OrdersPage() {
           <DialogHeader>
             <DialogTitle>주문 삭제</DialogTitle>
           </DialogHeader>
-          <p style={{ fontSize: 14, color: 'var(--body)' }}>
+          <p style={{ fontSize: 18, color: 'var(--body)' }}>
             <b>{deleteTarget?.customer_name}</b>님의 주문을 삭제하시겠습니까?
             <br />
-            <span style={{ color: 'var(--rausch)', fontSize: 12 }}>삭제 후 복구할 수 없습니다.</span>
+            <span style={{ color: 'var(--rausch)', fontSize: 15 }}>삭제 후 복구할 수 없습니다.</span>
           </p>
           <DialogFooter>
             <button
               onClick={() => setDeleteTarget(null)}
-              style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid var(--line)', background: 'white', cursor: 'pointer', fontSize: 14 }}
+              style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid var(--line)', background: 'white', cursor: 'pointer', fontSize: 18 }}
             >
               취소
             </button>
             <button
               onClick={handleDelete}
               disabled={deleting}
-              style={{ padding: '8px 16px', borderRadius: 8, background: 'var(--rausch)', color: 'white', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
+              style={{ padding: '8px 16px', borderRadius: 8, background: 'var(--rausch)', color: 'white', border: 'none', cursor: 'pointer', fontSize: 18, fontWeight: 600 }}
             >
               {deleting ? '삭제 중…' : '삭제'}
             </button>

@@ -9,6 +9,7 @@
 import { google } from 'googleapis'
 import type { Customer, Menu, Order, OrderItem, Sales } from '@/types'
 import { format } from 'date-fns'
+import { MOCK_EFFECTIVE_DATE } from './band'
 
 const SPREADSHEET_ID = process.env.GOOGLE_SHEETS_ID ?? ''
 const MOCK_MODE = process.env.MOCK_MODE === 'true' || !SPREADSHEET_ID
@@ -39,7 +40,7 @@ async function getSheets() {
 }
 
 // ─── Mock 데이터 ──────────────────────────────────────────
-const today = format(new Date(), 'yyyy-MM-dd')
+const today = MOCK_EFFECTIVE_DATE
 
 // 아래 메뉴·고객·주문 mock 데이터는 실제 주문 시트(구글시트 "주문내역" 탭, 2026-07-04 기준 21건)를
 // 테스트용으로 옮겨온 것. 품목별 단가는 실제 밴드 메뉴 공지(7/3 금요일 메뉴안내) 원문 가격을 그대로 사용함.
@@ -134,6 +135,22 @@ const MOCK_ORDERS: Order[] = RAW_ORDERS.map((r, i) => ({
   memo: r.memo,
   created_at: `${today}T${r.created}`,
 }))
+
+// ─── 오늘(effective date) ────────────────────────────────
+// 시스템 캘린더 날짜가 아니라, 가장 최근 동기화된 메뉴 게시글의 날짜를 앱 전체의 "오늘"로 취급.
+// 메뉴는 동기화 때마다 append되므로 마지막 행이 가장 최근 게시글의 날짜.
+export async function getEffectiveDate(): Promise<string> {
+  if (MOCK_MODE) return MOCK_EFFECTIVE_DATE
+
+  const sheets = await getSheets()
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${SHEET.MENU}!A2:F`,
+  })
+  const rows = res.data.values ?? []
+  if (rows.length === 0) return format(new Date(), 'yyyy-MM-dd')
+  return rows[rows.length - 1][1]
+}
 
 // ─── 메뉴 ──────────────────────────────────────────────────
 export async function getMenusByDate(date: string): Promise<Menu[]> {

@@ -48,8 +48,8 @@ export default function BottomNav() {
               color: active ? 'var(--ink)' : 'var(--soft)',
             }}
           >
-            <span style={{ fontSize: 20 }}>{icon}</span>
-            <span style={{ fontSize: 10, fontWeight: active ? 600 : 400 }}>
+            <span style={{ fontSize: 25 }}>{icon}</span>
+            <span style={{ fontSize: 13, fontWeight: active ? 600 : 400 }}>
               {label}
             </span>
           </Link>

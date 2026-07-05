@@ -14,7 +14,7 @@ export default function ChannelBadge({ channel }: { channel: Channel }) {
         background: bg,
         color: text,
         borderRadius: 999,
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: 600,
         padding: '3px 9px',
         whiteSpace: 'nowrap',

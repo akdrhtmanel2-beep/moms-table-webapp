@@ -1,9 +1,8 @@
 import { NextRequest } from 'next/server'
-import { getOrdersByDate, createOrder, upsertCustomer } from '@/lib/sheets'
-import { format } from 'date-fns'
+import { getOrdersByDate, createOrder, upsertCustomer, getEffectiveDate } from '@/lib/sheets'
 
 export async function GET(request: NextRequest) {
-  const date = request.nextUrl.searchParams.get('date') ?? format(new Date(), 'yyyy-MM-dd')
+  const date = request.nextUrl.searchParams.get('date') ?? await getEffectiveDate()
   try {
     const orders = await getOrdersByDate(date)
     return Response.json(orders)
@@ -21,7 +20,7 @@ export async function POST(request: NextRequest) {
     const total_price = items.reduce((s: number, i: { subtotal: number }) => s + i.subtotal, 0)
 
     const order = await createOrder({
-      date: date ?? format(new Date(), 'yyyy-MM-dd'),
+      date: date ?? await getEffectiveDate(),
       customer_id: customer.id,
       customer_name,
       channel,

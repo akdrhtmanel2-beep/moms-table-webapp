@@ -50,11 +50,12 @@
 }
 
 :root {
-  /* ── 맘스테이블 디자인 토큰 (Airbnb 기반) ── */
-  --ink:   #222;
-  --body:  #3f3f3f;
-  --muted: #6a6a6a;
-  --soft:  #929292;
+  /* ── 맘스테이블 디자인 토큰 (고동색 기반) ── */
+  --maroon: #4a2c2a;
+  --ink:   #3a211c;
+  --body:  #4a2c2a;
+  --text-muted: #6b4a42;
+  --soft:  #8a6f68;
   --line:  #ddd;
   --line2: #ebebeb;
   --fill:  #f1f1f1;
@@ -71,19 +72,19 @@
 
   /* shadcn 토큰 오버라이드 */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: #3a211c;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: #3a211c;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover-foreground: #3a211c;
   --primary: #ff385c;
   --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
+  --secondary-foreground: #3a211c;
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: #6b4a42;
   --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent-foreground: #3a211c;
   --destructive: oklch(0.577 0.245 27.325);
   --border: #ddd;
   --input: #ddd;
@@ -95,11 +96,11 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 0.5rem;
   --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-foreground: #3a211c;
   --sidebar-primary: #ff385c;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-accent-foreground: #3a211c;
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: #ff385c;
 }

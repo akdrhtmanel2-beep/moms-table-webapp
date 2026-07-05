@@ -22,7 +22,6 @@ export default function Sidebar() {
       minHeight: '100vh',
       borderRight: '1px solid var(--line2)',
       background: '#fff',
-      display: 'flex',
       flexDirection: 'column',
       padding: '28px 0 24px',
       position: 'sticky',
@@ -31,10 +30,10 @@ export default function Sidebar() {
     }}>
       {/* 로고 */}
       <div style={{ padding: '0 22px 28px', borderBottom: '1px solid var(--line2)' }}>
-        <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)', letterSpacing: -0.3 }}>
+        <div style={{ fontSize: 21, fontWeight: 800, color: 'var(--ink)', letterSpacing: -0.3 }}>
           🍱 맘스테이블
         </div>
-        <div style={{ fontSize: 11, color: 'var(--soft)', marginTop: 3 }}>주문 관리 시스템</div>
+        <div style={{ fontSize: 14, color: 'var(--soft)', marginTop: 3 }}>주문 관리 시스템</div>
       </div>
 
       {/* 네비 */}
@@ -53,13 +52,13 @@ export default function Sidebar() {
                 borderRadius: 10,
                 textDecoration: 'none',
                 background: active ? 'var(--fill)' : 'transparent',
-                color: active ? 'var(--ink)' : 'var(--muted)',
+                color: active ? 'var(--ink)' : 'var(--text-muted)',
                 fontWeight: active ? 600 : 400,
-                fontSize: 14,
+                fontSize: 18,
                 transition: 'background 0.15s',
               }}
             >
-              <span style={{ fontSize: 17 }}>{icon}</span>
+              <span style={{ fontSize: 21 }}>{icon}</span>
               {label}
             </Link>
           )
@@ -67,7 +66,7 @@ export default function Sidebar() {
       </nav>
 
       {/* 하단 정보 */}
-      <div style={{ padding: '0 22px', fontSize: 11, color: 'var(--soft)' }}>
+      <div style={{ padding: '0 22px', fontSize: 14, color: 'var(--soft)' }}>
         관리자 · 지원
       </div>
     </aside>

@@ -1,10 +1,9 @@
 import { NextRequest } from 'next/server'
-import { getOrdersByDate, computeSales } from '@/lib/sheets'
-import { format } from 'date-fns'
+import { getOrdersByDate, computeSales, getEffectiveDate } from '@/lib/sheets'
 import * as XLSX from 'xlsx'
 
 export async function GET(request: NextRequest) {
-  const date = request.nextUrl.searchParams.get('date') ?? format(new Date(), 'yyyy-MM-dd')
+  const date = request.nextUrl.searchParams.get('date') ?? await getEffectiveDate()
 
   try {
     const [orders, sales] = await Promise.all([getOrdersByDate(date), computeSales(date)])

@@ -14,8 +14,11 @@ export async function POST() {
       await saveMenus(parsedMenus)
     }
 
-    // 오늘 메뉴 조회 (ID 매핑용)
-    const todayMenus = await getMenusByDate(today)
+    // 게시글 본문에 적힌 날짜(parsePostDate) 우선 사용 — 못 찾으면 시스템 날짜로 대체
+    const effectiveDate = parsedMenus[0]?.date ?? today
+
+    // 해당 날짜 메뉴 조회 (ID 매핑용)
+    const todayMenus = await getMenusByDate(effectiveDate)
     const menuMap = Object.fromEntries(todayMenus.map(m => [m.name, m]))
 
     // 댓글 주문 파싱 후 저장
@@ -29,7 +32,7 @@ export async function POST() {
       }))
       const total_price = items.reduce((s, i) => s + i.subtotal, 0)
       await createOrder({
-        date: today,
+        date: effectiveDate,
         customer_id: customer.id,
         customer_name: po.customer_name,
         channel: 'band',
